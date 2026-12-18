@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fog vs. Cloud IoT Simulator </title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+    
+        <div>
+         
+          <h1>Fog vs. Cloud IoT Processing Simulator</h1>
+          <p>Interactive comparison of latency, WAN bandwidth, compute utilization, and estimated energy (SDG 12.2)</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="pill pill-green">AWS Deployed</span>
+        <span class="pill pill-blue" id="activeScenarioPill">Smart City</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Left Column: Controls -->
+      <aside class="card control-panel">
+        <div class="panel-head">
+          <h2>Simulation Controls</h2>
+          <span class="hint">Adjust parameters</span>
+        </div>
+
+        <div class="control-group">
+          <div class="label-row">
+            <label for="devices">IoT Devices</label>
+            <span class="val-chip" id="devicesVal">100</span>
+          </div>
+          <input type="range" id="devices" min="10" max="1000" step="10" value="100" />
+          <div class="scale-ticks"><span>10</span><span>500</span><span>1,000</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="label-row">
+            <label for="payload">Payload per Message</label>
+            <span class="val-chip" id="payloadVal">64 KB</span>
+          </div>
+          <input type="range" id="payload" min="4" max="512" step="4" value="64" />
+          <div class="scale-ticks"><span>4 KB</span><span>256 KB</span><span>512 KB</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="label-row">
+            <label for="offload">Fog Offload Ratio</label>
+            <span class="val-chip" id="offloadVal">70%</span>
+          </div>
+          <input type="range" id="offload" min="0" max="100" step="5" value="70" />
+          <div class="scale-ticks"><span>0% (Cloud)</span><span>50%</span><span>100% (Fog)</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="label-row">
+            <label for="duration">Simulation Duration</label>
+            <span class="val-chip" id="durationVal">10 min</span>
+          </div>
+          <input type="range" id="duration" min="1" max="60" step="1" value="10" />
+          <div class="scale-ticks"><span>1m</span><span>30m</span><span>60m</span></div>
+        </div>
+
+        <div class="control-group">
+          <label for="scenario" class="select-label">IoT Scenario Preset</label>
+          <select id="scenario">
+            <option value="smart_city">Smart City Traffic &amp; Sensors</option>
+            <option value="healthcare">Real-Time Healthcare Monitoring</option>
+            <option value="industrial">Industrial IoT (IIoT) Telemetry</option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="runBtn">Run Simulation</button>
+          <button type="button" class="btn btn-ghost" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="legend-box">
+          <div class="legend-item">
+            <span class="dot dot-fog"></span>
+            <span><strong>Fog-Assisted:</strong> Local filtering &amp; low-delay edge processing</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot dot-cloud"></span>
+            <span><strong>Cloud-Only:</strong> Centralized remote processing &amp; higher WAN load</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Column: KPIs, Charts & Table -->
+      <main class="results-col">
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">Average Latency</span>
+              <span class="tag tag-fog" id="latencyGain">--</span>
+            </div>
+            <div class="compare-row">
+              <div class="metric-col fog-box">
+                <span class="metric-label">Fog</span>
+                <span class="metric-num fog-num" id="fogLatency">--</span>
+                <span class="unit">ms</span>
+              </div>
+              <div class="metric-col cloud-box">
+                <span class="metric-label">Cloud</span>
+                <span class="metric-num cloud-num" id="cloudLatency">--</span>
+                <span class="unit">ms</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">WAN Network Usage</span>
+              <span class="tag tag-fog" id="netGain">--</span>
+            </div>
+            <div class="compare-row">
+              <div class="metric-col fog-box">
+                <span class="metric-label">Fog</span>
+                <span class="metric-num fog-num" id="fogNet">--</span>
+                <span class="unit">MB</span>
+              </div>
+              <div class="metric-col cloud-box">
+                <span class="metric-label">Cloud</span>
+                <span class="metric-num cloud-num" id="cloudNet">--</span>
+                <span class="unit">MB</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">Compute Utilization</span>
+              <span class="tag tag-neutral" id="utilBadge">Balanced</span>
+            </div>
+            <div class="compare-row">
+              <div class="metric-col fog-box">
+                <span class="metric-label">Fog</span>
+                <span class="metric-num fog-num" id="fogUtil">--</span>
+                <span class="unit">%</span>
+              </div>
+              <div class="metric-col cloud-box">
+                <span class="metric-label">Cloud</span>
+                <span class="metric-num cloud-num" id="cloudUtil">--</span>
+                <span class="unit">%</span>
+              </div>
+            </div>
+            <p class="kpi-note" id="utilNote">--</p>
+          </div>
+
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">Estimated Energy</span>
+              <span class="tag tag-fog" id="energyGain">--</span>
+            </div>
+            <div class="compare-row">
+              <div class="metric-col fog-box">
+                <span class="metric-label">Fog</span>
+                <span class="metric-num fog-num" id="fogEnergy">--</span>
+                <span class="unit">Wh</span>
+              </div>
+              <div class="metric-col cloud-box">
+                <span class="metric-label">Cloud</span>
+                <span class="metric-num cloud-num" id="cloudEnergy">--</span>
+                <span class="unit">Wh</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-header-inline">
+              <h3>Latency &amp; Energy Comparison</h3>
+              <span class="mini-note">Lower is better</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="latencyEnergyChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-header-inline">
+              <h3>WAN Traffic &amp; Compute Utilization</h3>
+              <span class="mini-note">Workload distribution</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="netUtilChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-header-inline">
+            <h2>Detailed Comparison Breakdown</h2>
+            <span class="mini-note" id="msgCountNote">--</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Evaluation Metric</th>
+                  <th>Cloud-Only</th>
+                  <th>Fog-Assisted</th>
+                  <th>Net Change</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="apps.js"></script>
+</body>
+</html>
